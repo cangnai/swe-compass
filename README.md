@@ -2,6 +2,8 @@
 
 **面向代码修复的轻量级软件工程 Agent。**
 
+维护者：[cangnai](https://github.com/cangnai)。
+
 SWE-Compass 从问题描述出发，检索相关代码、执行命令、修改文件，再依据测试结果继续修复。它将任务记忆、代码定位和失败反馈接入同一个执行循环，并记录模型决策、工具调用与验证证据，方便复盘一次修复是如何完成的。
 
 Compass 意为「指南针」：用仓库证据确定位置，用任务记忆保持方向，用测试反馈校正下一步行动。
@@ -23,6 +25,8 @@ Compass 意为「指南针」：用仓库证据确定位置，用任务记忆保
 
 ### 安装
 
+以下步骤从源码安装 `swe-compass` Python 包和观测面板所需的依赖。
+
 ```bash
 git clone https://github.com/cangnai/swe-compass.git
 cd swe-compass
@@ -40,7 +44,7 @@ export OPENAI_API_KEY='你的 API Key'
 在安装目录执行下面的命令，将目标路径替换为需要处理的代码仓库：
 
 ```bash
-mini -c mini.yaml -c compass.yaml -c mini-api.yaml \
+swe-compass -c mini.yaml -c compass.yaml -c mini-api.yaml \
   -c environment.cwd=/absolute/path/to/target-repo \
   -t '请复现并修复这个项目的问题，运行相关测试，并说明修改内容和验证结果。' \
   -o runs/compass.traj.json
@@ -51,7 +55,7 @@ mini -c mini.yaml -c compass.yaml -c mini-api.yaml \
 需要逐条确认命令时，使用交互模式：
 
 ```bash
-mini -c mini.yaml -c mini-api.yaml \
+swe-compass -c mini.yaml -c mini-api.yaml \
   -c environment.cwd=/absolute/path/to/target-repo \
   -t '请检查项目并修复问题。' \
   -o runs/interactive.traj.json --exit-immediately
@@ -59,7 +63,7 @@ mini -c mini.yaml -c mini-api.yaml \
 
 交互模式使用 `InteractiveAgent`，不包含 Compass 配置启用的三项处理。省略 `-t` 可在终端输入任务；`--exit-immediately` 控制提交后是否继续询问新任务。未设置 `environment.cwd` 时，任务在启动命令所在的目录执行。
 
-为保留现有调用方式，命令行入口仍使用 `mini`、`mini-extra`、`mini-observe`，Python 导入路径仍为 `minisweagent`。
+`swe-compass` 与兼容命令 `mini`、`mini-swe-agent` 使用同一个入口。辅助工具使用 `mini-extra` 和 `mini-observe`，Python 模块通过 `minisweagent` 导入。
 
 ## 执行流程
 
@@ -188,7 +192,7 @@ mini-observe serve --db .mini-observe/demo/traces.db
 例如，为较大的上下文窗口指定预算：
 
 ```bash
-mini -c mini.yaml -c compass.yaml -c mini-api.yaml \
+swe-compass -c mini.yaml -c compass.yaml -c mini-api.yaml \
   -c agent.context.context_window=128000 \
   -c environment.cwd=/absolute/path/to/target-repo \
   -t '请定位并修复问题。' -o runs/compass.traj.json

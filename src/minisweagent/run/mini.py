@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 
-"""Run mini-SWE-agent in your local environment. This is the default executable `mini`."""
-# 在本地环境中运行 mini-SWE-agent。这是默认命令 mini 的入口。
-# Read this first: https://mini-swe-agent.com/latest/usage/mini/  (usage)
+"""Run SWE-Compass in your local environment."""
 
 import os
 from pathlib import Path
@@ -24,14 +22,12 @@ DEFAULT_CONFIG_FILE = Path(os.getenv("MSWEA_MINI_CONFIG_PATH", builtin_config_di
 DEFAULT_OUTPUT_FILE = global_config_dir / "last_mini_run.traj.json"
 
 
-_HELP_TEXT = """在本地环境中运行 mini-swe-agent。
+_HELP_TEXT = """在本地环境中运行 SWE-Compass。
 
 [not dim]
-使用说明：[bold green]https://mini-swe-agent.com/latest/usage/mini/[/bold green]
+使用说明：[bold green]https://github.com/cangnai/swe-compass#readme[/bold green]
 [/not dim]
 """
-# 在本地环境中运行 mini-SWE-agent。
-# 更多使用说明：https://mini-swe-agent.com/latest/usage/mini/
 
 _CONFIG_SPEC_HELP_TEXT = """配置文件路径、文件名或键值对。
 

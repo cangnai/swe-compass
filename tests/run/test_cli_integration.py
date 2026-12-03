@@ -310,7 +310,7 @@ def test_mini_help():
     assert result.returncode == 0
     # Strip ANSI color codes for reliable text matching
     clean_output = strip_ansi_codes(result.stdout)
-    assert "Run mini-SWE-agent in your local environment." in clean_output
+    assert "在本地环境中运行 SWE-Compass。" in clean_output
     assert "--help" in clean_output
     assert "--config" in clean_output
     assert "--model" in clean_output
@@ -329,7 +329,7 @@ def test_mini_help_with_typer_runner():
     assert result.exit_code == 0
     # Strip ANSI color codes for reliable text matching
     clean_output = strip_ansi_codes(result.stdout)
-    assert "Run mini-SWE-agent in your local environment." in clean_output
+    assert "在本地环境中运行 SWE-Compass。" in clean_output
     assert "--help" in clean_output
     assert "--config" in clean_output
     assert "--model" in clean_output
@@ -348,34 +348,21 @@ def test_python_m_minisweagent_help():
     )
 
     assert result.returncode == 0
-    assert "mini-SWE-agent" in result.stdout
+    assert "SWE-Compass" in result.stdout
 
 
-def test_mini_script_help():
-    """Test that the mini script entry point help works."""
+@pytest.mark.parametrize("command", ["swe-compass", "mini", "mini-swe-agent"])
+def test_mini_script_help(command):
+    """Test help for the main CLI and its compatibility entry points."""
     result = subprocess.run(
-        ["mini", "--help"],
+        [command, "--help"],
         capture_output=True,
         text=True,
         timeout=10,
     )
 
     assert result.returncode == 0
-    assert "mini-SWE-agent" in result.stdout
-
-
-def test_mini_swe_agent_help():
-    """Test that mini-swe-agent --help works correctly."""
-    result = subprocess.run(
-        ["mini-swe-agent", "--help"],
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
-
-    assert result.returncode == 0
-    clean_output = strip_ansi_codes(result.stdout)
-    assert "mini-SWE-agent" in clean_output
+    assert "在本地环境中运行 SWE-Compass。" in strip_ansi_codes(result.stdout)
 
 
 def test_mini_extra_help():

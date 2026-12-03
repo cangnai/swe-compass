@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 
 [project]
-name = "mini-swe-agent"
+name = "swe-compass"
 dynamic = ["version"]
 description = "SWE-Compass - A lightweight software engineering agent with task memory, code retrieval and test feedback"
 readme = "README.md"
@@ -15,6 +15,7 @@ authors = [
     {name = "Kilian Lieret", email = "kilian.lieret@posteo.de" },
     {name = "Carlos E. Jimenez", email = "carlosej@princeton.edu" },
 ]
+maintainers = [{name = "cangnai"}]
 
 # Classifiers help users find your project by categorizing it.
 classifiers = [
@@ -54,10 +55,10 @@ observability = [
 ]
 
 full = [
-    "mini-swe-agent[dev]",
+    "swe-compass[dev]",
     "swe-rex>=1.4.0",
-    "mini-swe-agent[modal]",
-    "mini-swe-agent[contree]",
+    "swe-compass[modal]",
+    "swe-compass[contree]",
 ]
 
 modal = [
@@ -92,6 +93,7 @@ Repository = "https://github.com/cangnai/swe-compass"
 "Bug Tracker" = "https://github.com/cangnai/swe-compass/issues"
 
 [project.scripts]
+swe-compass = "minisweagent.run.mini:app"
 mini = "minisweagent.run.mini:app"
 mini-observe = "minisweagent.run.observe:app"
 mini-swe-agent = "minisweagent.run.mini:app"
