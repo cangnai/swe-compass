@@ -19,7 +19,7 @@ This environment executes commands in [ConTree](https://contree.dev) sandboxes u
 
 1. Install the dependencies:
    ```bash
-   pip install "mini-swe-agent[contree]"
+   python -m pip install '.[contree]'
    ```
 
 2. Set up ConTree token and base_url:

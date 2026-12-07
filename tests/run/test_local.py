@@ -52,10 +52,14 @@ def test_local_end_to_end(local_test_data):
     messages = agent.messages
 
     # Verify we have the right number of messages
-    # Should be: system + user (initial) + (assistant + user) * number_of_steps
-    expected_total_messages = 2 + (len(model_responses) * 2)
+    # The interactive agent records the final observation before the exit message.
+    expected_total_messages = 2 + (len(model_responses) * 2) + 1
     assert len(messages) == expected_total_messages, f"Expected {expected_total_messages} messages, got {len(messages)}"
 
-    assert_observations_match(expected_observations, messages)
+    assert_observations_match(expected_observations[:-1], messages)
+    assert messages[-2]["role"] == "user"
+    assert messages[-2]["extra"]["raw_output"] == expected_observations[-1]
+    assert messages[-1]["role"] == "exit"
+    assert messages[-1]["extra"]["exit_status"] == "Submitted"
 
     assert agent.n_calls == len(model_responses), f"Expected {len(model_responses)} steps, got {agent.n_calls}"

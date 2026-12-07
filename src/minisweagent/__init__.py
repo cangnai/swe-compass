@@ -28,11 +28,18 @@ global_config_dir.mkdir(parents=True, exist_ok=True)
 global_config_file = Path(global_config_dir) / ".env"
 
 if not os.getenv("MSWEA_SILENT_STARTUP"):
-    Console().print(
-        f"[bold green]SWE-Compass[/bold green] 版本：[bold green]{__version__}[/bold green]\n"
+    console = Console()
+    encoding = console.encoding
+    version_label, config_label = "版本：", "正在加载全局配置："
+    labels = version_label + config_label
+    if labels.encode(encoding, errors="replace").decode(encoding) != labels:
+        version_label, config_label = "version: ", "Loading global config: "
+    banner = (
+        f"[bold green]SWE-Compass[/bold green] {version_label}[bold green]{__version__}[/bold green]\n"
         "[bold green]https://github.com/cangnai/swe-compass#readme[/bold green]\n"
-        f"正在加载全局配置：[bold green]'{global_config_file}'[/bold green]",
+        f"{config_label}[bold green]'{global_config_file}'[/bold green]"
     )
+    console.print(banner.encode(encoding, errors="backslashreplace").decode(encoding))
 dotenv.load_dotenv(dotenv_path=global_config_file)
 
 

@@ -39,7 +39,7 @@ def test_singularity_environment_basic_execution():
     env = SingularityEnvironment(image="docker://python:3.11-slim")
 
     result = env.execute({"command": "echo 'hello world'"})
-    assert result["returncode"] == 0
+    assert result["returncode"] == 0, result["output"]
     assert "hello world" in result["output"]
 
 
