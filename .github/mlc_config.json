@@ -12,5 +12,7 @@
     {
       "pattern": "^(?!https).*(?<!\\.md)$"
     }
-  ]
+  ],
+  "retryOn429": true,
+  "fallbackRetryDelay": "5s"
 }
