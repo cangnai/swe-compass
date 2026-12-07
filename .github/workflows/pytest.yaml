@@ -56,8 +56,11 @@ jobs:
       - name: Install singularity/apptainer
         run: |
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output apptainer_1.6.0_amd64.deb https://github.com/apptainer/apptainer/releases/download/v1.6.0/apptainer_1.6.0_amd64.deb
-          sudo apt-get install -y ./apptainer_1.6.0_amd64.deb
+          package=apptainer_1.6.0-1~jammy_amd64.deb
+          curl --fail --silent --show-error --location --output "$package" \
+            "https://ppa.launchpadcontent.net/apptainer/ppa/ubuntu/pool/main/a/apptainer/$package"
+          echo "09416838ab904433746a6c38fb2b807581635280326eecf0b9567a352734c578  $package" | sha256sum --check
+          sudo apt-get install -y "./$package"
           sudo ln -sf /usr/bin/apptainer /usr/bin/singularity
           singularity version
       - name: Install uv
