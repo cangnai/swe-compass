@@ -25,3 +25,24 @@ agent:
     keep_recent_turns: 4
     min_elision_chars: 1000
     summary_chars: 1200
+    preserve_prefix_cache: true
+  profile:
+    enabled: true
+    python: python
+    max_entries: 25
+    max_deps: 20
+    max_chars: 1800
+  policy:
+    enabled: true
+    mode: enforce
+    allow_patterns: []
+    deny_patterns: []
+  verification:
+    enabled: true
+    python: python
+    require_valid_diff: false
+    check_python_syntax: true
+    run_security_scan: true
+    run_linter: false
+    ignore_test_files_in_security: true
+    max_gate_blocks: 2
