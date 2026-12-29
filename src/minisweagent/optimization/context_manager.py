@@ -21,6 +21,7 @@ class ContextConfig:
     keep_recent_turns: int = 4
     min_elision_chars: int = 1000
     summary_chars: int = 1200
+    preserve_prefix_cache: bool = False
 
     def __post_init__(self):
         if self.context_window is not None and self.context_window <= 0 or self.fallback_context_window <= 0:
@@ -307,12 +308,17 @@ class ContextManager:
     def build(self, messages: list[dict]) -> list[dict]:
         self.ingest(messages)
         turns = self._interactions(messages)
-        if not self.raw_history:
+        window, reserve, source = self._limits()
+        target = int((window - reserve) * self.config.compaction_threshold)
+        if not self.raw_history and not self.config.preserve_prefix_cache:
             self._elide(messages, turns)
         view, indices = self._view(messages)
         before = self._size(view)
-        window, reserve, source = self._limits()
-        target = int((window - reserve) * self.config.compaction_threshold)
+        # In prefix-cache-friendly mode, defer in-place history elision until budget pressure occurs
+        # so the LLM API prompt prefix cache remains intact during normal short/medium runs.
+        if not self.raw_history and self.config.preserve_prefix_cache and before > target:
+            self._elide(messages, turns)
+            view, indices = self._view(messages)
         for turn in turns[: -self.config.keep_recent_turns]:
             if self.raw_history or self._size(view) <= target:
                 break
@@ -358,6 +364,8 @@ class ContextManager:
                 "checkpoint_ranges": [] if self.raw_history else [[c["start"], c["end"]] for c in self.checkpoints],
                 "elided_indices": [] if self.raw_history else [i for i in indices if i in self.elisions],
                 "raw_history": self.raw_history,
+                "preserve_prefix_cache": self.config.preserve_prefix_cache,
+                "prefix_preserved": self.raw_history or (not self.checkpoints and not self.elisions),
                 "memory_message": next((m for m in reversed(view) if m.get("extra", {}).get("context_memory")), None),
                 "feedback_message": next(
                     (m for m in reversed(view) if m.get("extra", {}).get("feedback_context")), None

@@ -7,3 +7,15 @@ agent:
     enabled: true
   feedback:
     enabled: true
+  profile:
+    enabled: true
+  policy:
+    enabled: true
+    mode: enforce
+  verification:
+    enabled: true
+    require_valid_diff: false
+    check_python_syntax: true
+    run_security_scan: true
+  context:
+    preserve_prefix_cache: true

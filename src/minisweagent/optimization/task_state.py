@@ -56,6 +56,51 @@ class MemoryItem:
 
 
 @dataclass
+class PlanStep:
+    step_id: str
+    title: str
+    phase: str
+    status: str = "pending"
+    source: int = 0
+
+
+def _infer_phase(text: str) -> str:
+    lower = text.lower()
+    if any(k in lower for k in ("repro", "复现", "reproduce")):
+        return "reproduce"
+    if any(k in lower for k in ("locat", "search", "inspect", "read", "find", "定位", "排查", "检索", "查看")):
+        return "localize"
+    if any(k in lower for k in ("fix", "edit", "patch", "implement", "modify", "update", "修改", "修复", "实现")):
+        return "edit"
+    if any(k in lower for k in ("test", "verify", "check", "lint", "pytest", "验证", "测试", "回归")):
+        return "verify"
+    return "general"
+
+
+def _extract_plan_steps(text: str, source: int) -> list[PlanStep]:
+    steps: list[PlanStep] = []
+    # Support explicit <plan>...</plan> blocks or Markdown checklists (- [ ] / - [x]).
+    block_match = re.search(r"<plan>(.*?)</plan>", text, re.IGNORECASE | re.DOTALL)
+    lines = block_match.group(1).splitlines() if block_match else text.splitlines()
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            continue
+        check = re.match(r"^[-*]\s*\[( |x|X|~|!)\]\s*(.+)$", stripped)
+        if check:
+            marker, title = check.group(1), check.group(2).strip()
+            status = {" ": "pending", "x": "done", "X": "done", "~": "in_progress", "!": "blocked"}[marker]
+            steps.append(PlanStep(f"S{len(steps) + 1}", title[:160], _infer_phase(title), status, source))
+            continue
+        if block_match:
+            numbered = re.match(r"^(?:\d+[.)]|[-*])\s*(.+)$", stripped)
+            if numbered:
+                title = numbered.group(1).strip()
+                steps.append(PlanStep(f"S{len(steps) + 1}", title[:160], _infer_phase(title), "pending", source))
+    return steps[:12]
+
+
+@dataclass
 class TaskState:
     issue: str = ""
     constraints: list[str] = field(default_factory=list)
@@ -71,6 +116,7 @@ class TaskState:
     unresolved: dict[str, MemoryItem] = field(default_factory=dict)
     hypotheses: dict[str, MemoryItem] = field(default_factory=dict)
     next_steps: list[MemoryItem] = field(default_factory=list)
+    plan: list[PlanStep] = field(default_factory=list)
 
     def note(self, message: dict, source: int) -> None:
         if text := message_text(message):
@@ -80,6 +126,13 @@ class TaskState:
                 for line in text.splitlines()
                 if re.search(r"\b(?:next|plan|will|should|need to)\b|下一步|计划|接下来", line, re.IGNORECASE)
             ]
+            if parsed := _extract_plan_steps(text, source):
+                self.plan = parsed
+
+    def _advance_plan(self, phase: str, status: str) -> None:
+        for step in self.plan:
+            if step.phase == phase:
+                step.status = status
 
     def observe(self, action: dict, message: dict, source: int) -> None:
         command = str(action.get("command", ""))
@@ -93,6 +146,10 @@ class TaskState:
         if kind == "test" or feedback and feedback.get("classification") == "test":
             self.tests[command] = item
             self.stage = "testing"
+            if item.returncode == 0:
+                self._advance_plan("verify", "done")
+            elif item.returncode not in (0, None):
+                self._advance_plan("verify", "blocked")
         no_matches = item.returncode == 1 and re.match(r"^(?:rg|grep)\s", command)
         if extra.get("exception_info") or item.returncode not in (0, None) and not no_matches:
             self.unresolved[command] = item
@@ -101,7 +158,9 @@ class TaskState:
         retrieval = is_repo_search(command)
         if retrieval and item.returncode == 0:
             self._localize(str(output), command, source)
+            self._advance_plan("localize", "done")
         if kind == "read" and item.returncode == 0 and not retrieval:
+            self._advance_plan("localize", "in_progress")
             for path in re.findall(r"[\w./-]+\.[a-zA-Z][\w]*", command + "\n" + str(output)):
                 self.files[path] = MemoryItem("Path observed; relevance not verified", source, command=command)
             for symbol in re.findall(r"\b(?:def|class|function)\s+(\w+)", str(output)):
@@ -114,6 +173,8 @@ class TaskState:
                 excerpt(command), source, "unverified", command=command, returncode=item.returncode
             )
             self.stage = "editing"
+            if item.returncode == 0:
+                self._advance_plan("edit", "done")
         if re.fullmatch(r"git diff --name-only", command.strip()) and item.returncode == 0:
             for path in str(output).splitlines():
                 self.changes[path] = MemoryItem("Changed path reported by git diff", source, command=command)
